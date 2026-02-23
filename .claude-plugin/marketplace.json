@@ -1,0 +1,22 @@
+{
+  "name": "enhance-slides-plugin",
+  "owner": {
+    "name": "Weihao Qu",
+    "email": "haddyclipk@gmail.com"
+  },
+  "metadata": {
+    "description": "Transform static HTML lecture slides into interactive learning experiences with Canvas visualizations, step-through animations, and challenge quizzes. Also generates standalone exercise apps.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "enhance-slides",
+      "description": "Enhance static HTML lecture slides with interactive Canvas visualizations, step-through animations, and challenge quizzes. Can also generate standalone exercise apps.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/enhance-slides"
+      ]
+    }
+  ]
+}
