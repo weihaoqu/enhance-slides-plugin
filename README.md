@@ -1,10 +1,10 @@
 # enhance-slides-plugin
 
-A Claude Code plugin that transforms static HTML lecture slides into interactive learning experiences.
+A Claude Code plugin that transforms lecture slides from **any format** (PPTX, PDF, or HTML) into interactive learning experiences with Canvas visualizations, step-through animations, and challenge quizzes.
 
 ## What It Does
 
-The `/enhance-slides` skill takes a plain HTML slide deck and adds:
+The `/enhance-slides` skill takes lecture slides and creates a self-contained interactive HTML deck with:
 
 - **Canvas visualizations** — trees, graphs, arrays, bar charts drawn with Canvas API
 - **Step-through animations** — Step/Auto Play/Reset controls synced with code highlighting
@@ -12,6 +12,16 @@ The `/enhance-slides` skill takes a plain HTML slide deck and adds:
 - **Inline challenges** — predict outcomes, fix bugs, choose the right approach
 - **Final quiz section** — multi-question quiz, trace exercises, predict-output problems
 - **Standalone exercise apps** — self-paced quiz apps with timer, scoring, and submission
+
+## Supported Input Formats
+
+| Format | What Happens |
+|--------|-------------|
+| **PPTX** | Extracts slide content, plans enhanced deck, builds with interactive visualizations |
+| **PDF** | Reads pages in chunks, extracts content, builds enhanced deck |
+| **HTML** | Analyzes existing slides, adds Canvas animations and challenges |
+
+For PPTX/PDF sources, the skill doesn't just convert — it **enhances**: adding depth, analogies, warnings, and "why" explanations that raw slides often lack.
 
 ## Install
 
@@ -26,20 +36,26 @@ The `/enhance-slides` skill takes a plain HTML slide deck and adds:
 ## Usage
 
 ```bash
-# Enhance a slide deck (analyzes and proposes a 3-part plan)
+# Enhance from PPTX (extracts content, builds interactive deck)
+/enhance-slides path/to/lecture.pptx
+
+# Enhance from PDF
+/enhance-slides path/to/slides.pdf
+
+# Enhance from existing HTML deck
 /enhance-slides path/to/my-slides.html
 
-# Build a specific part
+# Build a specific part (for incremental review)
 /enhance-slides path/to/my-slides.html part 2
 
-# Generate an exercise app
+# Generate a standalone exercise app
 /enhance-slides path/to/my-slides.html exercise
 ```
 
 ## How It Works
 
-1. **Analyze** — reads your source HTML deck, catalogs every slide
-2. **Plan** — proposes a 3-part build with enhancement types for each slide
+1. **Extract** — reads your source file (PPTX, PDF, or HTML), extracts all content
+2. **Plan** — proposes a 3-part build with enhancement types for each slide, with source mapping
 3. **Build** — implements one part at a time, waiting for your approval between parts
 
 ### Enhancement Decision Table
@@ -62,6 +78,12 @@ Each enhanced deck is a **single self-contained HTML file** — no build tools, 
 - Progress bar at top
 - All JavaScript encapsulated in IIFEs
 - Canvas redraws automatically when navigating between slides
+
+### Output File Naming
+
+- `sorting.pptx` → `sorting-enhanced.html`
+- `chapter5.pdf` → `chapter5-enhanced.html`
+- `trees-explained.html` → `trees-enhanced.html`
 
 ## Built With This Plugin
 

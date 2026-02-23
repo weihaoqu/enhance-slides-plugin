@@ -1,29 +1,88 @@
 ---
 name: enhance-slides
-description: Enhance static HTML lecture slides with interactive Canvas visualizations, step-through animations, and challenge quizzes. Can also generate standalone exercise apps.
+description: Enhance lecture slides (PPTX, PDF, or HTML) into interactive Canvas-based learning experiences with step-through animations, playgrounds, and challenge quizzes. Accepts any source format. Can also generate standalone exercise apps.
 argument-hint: [file-path] [optional: part-number or slide-range or "exercise"]
 allowed-tools: Read, Glob, Grep, Edit, Write, Bash
 ---
 
-# Enhance HTML Slides with Interactive Components
+# Enhance Slides with Interactive Components
 
-You are enhancing a self-contained HTML slide deck by adding interactive components. The user will specify a file and optionally which part or slides to focus on.
+Transform lecture slides from **any format** (PPTX, PDF, or existing HTML) into interactive, self-contained HTML decks with Canvas visualizations, step-through animations, and challenge quizzes.
 
 **Target file:** `$0`
-**Focus area:** $1 (if not specified, analyze the entire deck and propose a 3-part split)
+**Focus area:** $1 (if not specified, analyze the entire source and propose a 3-part split)
+
+---
+
+## Phase 0: Input Detection & Content Extraction
+
+Detect the input file type and extract content accordingly:
+
+### Route by file extension:
+
+| Input | Action |
+|-------|--------|
+| `*.pptx` | Extract text from each slide → build enhanced deck directly |
+| `*.pdf` | Read pages in chunks of ~10 → extract content → build enhanced deck directly |
+| `*-explained.html` | Existing HTML deck → analyze and enhance (original flow) |
+| `*-enhanced.html` + part N | Resume building an in-progress enhanced deck |
+| Any `.html` | Analyze structure → enhance |
+
+### Extracting from PPTX
+
+1. **Read the file** using the Read tool (Claude Code can read PPTX files)
+2. For each slide, extract:
+   - **Title** (usually the first text element)
+   - **Body text** (bullet points, paragraphs)
+   - **Code snippets** (monospace/formatted text blocks)
+   - **Diagrams described in text** (note these — they become Canvas visualizations)
+   - **Speaker notes** (if present — often contain teaching context)
+3. Create a **slide inventory**: slide number, title, content type, enhancement candidate
+4. Note the logical flow and topic groupings
+
+### Extracting from PDF
+
+1. **Read in chunks** using `pages` parameter: `pages: "1-10"`, then `"11-20"`, etc.
+2. For each page, extract:
+   - **Slide title** (usually largest/boldest text)
+   - **Content** (text, bullet points, code)
+   - **Figures/diagrams** (note their descriptions — these become Canvas visualizations)
+3. PDF slides often have less structure than PPTX — you may need to infer slide boundaries from visual breaks or topic shifts
+4. Create the same **slide inventory** as for PPTX
+
+### Content Planning (PPTX/PDF only)
+
+After extraction, plan the enhanced deck:
+1. **Identify the topic** and course level from the content
+2. **Group related slides** — consecutive slides on the same sub-topic may merge
+3. **Decide what to keep, merge, and add**:
+   - Keep: core definitions, examples, code, analogies
+   - Merge: multi-step traces into one interactive step-through
+   - Add: challenges (sCA, sCB, sCC) and quiz (sQ1, sQ2, sQ3)
+4. **Fill gaps** — PPTX/PDF often lack the depth of an explained HTML deck. Add:
+   - "Why" explanations for key concepts
+   - Real-world analogies (`.analogy` callout)
+   - Common mistakes (`.warning` callout)
+   - Key insights (`.key-idea` callout)
+5. **Target ~18 content slides** + 6 challenge/quiz slides = ~24 total
+
+### Output file naming:
+- Input: `sorting.pptx` → Output: `sorting-enhanced.html`
+- Input: `chapter5.pdf` → Output: `chapter5-enhanced.html`
+- Input: `trees-explained.html` → Output: `trees-enhanced.html`
 
 ---
 
 ## Workflow: Plan First, Build in Parts, Always Get Approval
 
-Q values this workflow — **never skip planning or build without approval**:
+**Never skip planning or build without approval:**
 
-1. **Read** the source deck completely
+1. **Read** the source file completely (extract if PPTX/PDF)
 2. **Propose** a detailed numbered plan (slide-by-slide with enhancement types)
-3. **Wait for Q's approval** before writing any code
-4. **Build Part 1** → Q reviews → approval
-5. **Build Part 2** → Q reviews → approval
-6. **Build Part 3** → Q reviews → done
+3. **Wait for approval** before writing any code
+4. **Build Part 1** → review → approval
+5. **Build Part 2** → review → approval
+6. **Build Part 3** → review → done
 
 Each part is a checkpoint. Never combine parts. Always explain the "why" behind design choices.
 
@@ -41,10 +100,19 @@ Large decks (15+ original slides) are always split into 3 parts for incremental 
 
 ---
 
-## Phase 1: Analyze the Source Deck
+## Phase 1: Analyze the Source
 
-1. Read the original `-explained.html` file completely
+### If source is HTML (existing deck):
+1. Read the original file completely
 2. Catalog every slide: number, title, content type
+
+### If source is PPTX or PDF (raw slides):
+1. Extract content using Phase 0 steps above
+2. Create a slide inventory from extracted content
+3. Identify which raw slides map to which enhanced slides
+4. Note where you need to **add depth** (explanations, analogies, warnings) that raw slides lack
+
+### For all input types:
 3. **Identify merge opportunities** — multiple static slides showing the same operation step-by-step should become ONE interactive slide with step/auto/reset controls (e.g., 3 Dijkstra trace slides → 1 Canvas step-through)
 4. Plan the 3-part split with roughly equal slide counts
 5. For each slide, decide the enhancement pattern:
@@ -71,14 +139,21 @@ When the source deck has 2-4 consecutive slides showing the same operation (e.g.
 
 This typically reduces 20 source slides to ~16-18 content slides, making room for 6 challenge slides within a 24-slide target.
 
-## Phase 2: Propose to Q
+## Phase 2: Propose the Plan
 
 Present a numbered plan:
 - Part 1 slides (s1–sN): titles and enhancement types
 - Part 2 slides (sN+1–sM): titles and enhancement types
 - Part 3 slides (sM+1–end + 6 challenges): titles and types
 - Note any merges: "Original slides 7-8-9 → merged into s7 (interactive step-through)"
-- Ask Q to approve, then build one part at a time
+
+### Additional info for PPTX/PDF sources:
+- Show a **source mapping**: "PPTX slide 3-4 → s2 (merged into step-through)"
+- Note **content you'll add** that wasn't in the original: "Adding analogy for heap property", "Adding warning about off-by-one in array indexing"
+- Note **content you'll skip** from the original: "Skipping slides 15-16 (administrative/syllabus info)"
+- Flag any **ambiguous content** from extraction: "Slide 8 had a diagram I couldn't fully read — I'll create a Canvas version based on the surrounding text"
+
+Ask for approval, then build one part at a time.
 
 ## Phase 3: Implement
 
@@ -529,9 +604,10 @@ function showSummary() {
 - **Timer cleanup** — always clear intervals in reset functions.
 - **Arrow keys disabled** when INPUT/SELECT/TEXTAREA is focused (prevents navigation while typing).
 - **Merge multi-step static slides** — if 2+ source slides show the same operation step by step, combine into one interactive step-through slide.
-- **Explain the "why" to Q** — always explain reasoning behind design choices.
-- **Plan before building** — never start coding without Q's approval on the plan.
+- **Explain the "why"** — always explain reasoning behind design choices.
+- **Plan before building** — never start coding without user approval on the plan.
 - **One part at a time** — build Part 1, get approval, then Part 2, etc. Never skip ahead.
+- **PPTX/PDF: add depth** — raw slides are often sparse. Add explanations, analogies, warnings, and "why" context that the original slides lack. Don't just convert — *enhance*.
 
 ## Quality Checklist (before delivering each part)
 
@@ -544,6 +620,13 @@ function showSummary() {
 - [ ] All buttons have consistent `.btn` / `.btn-sm` / `.btn-secondary` styling
 - [ ] slideOrder array includes ALL slides (content + challenges)
 - [ ] Arrow keys don't interfere with text inputs
+
+### Additional checks for PPTX/PDF sources:
+- [ ] All key content from the original slides is preserved (nothing accidentally dropped)
+- [ ] Added depth beyond the original: analogies, warnings, "why" explanations
+- [ ] Diagrams from original are faithfully recreated as Canvas visualizations
+- [ ] Code snippets from original are correctly formatted in `.code-block` containers
+- [ ] Topic flow makes sense (reordering from original is OK if it improves learning)
 
 ## Completed Decks Reference
 
